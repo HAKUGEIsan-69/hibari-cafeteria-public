@@ -1,0 +1,20 @@
+# 生データ（絶対に公開しない）
+【訂正版】ひばり食堂_PSM分析（回答） - フォームの回答 1.csv
+食堂混雑　実態調査　人数カウント - シート1.csv
+*.csv:Zone.Identifier
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# IDE
+.vscode/
+.idea/
