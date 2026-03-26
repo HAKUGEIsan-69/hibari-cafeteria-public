@@ -8,6 +8,8 @@
   2. 個人情報残留チェック（人名・電話番号・メールアドレスパターン）
   3. 分析再現性チェック（OPP≈307円, 10分短縮WTP平均≈110円, 混雑が嫌=91件）
   4. 削除カラム確認（タイムスタンプ・委員会・自由記述が含まれていないこと）
+  5. 匿名化処理の確認（学年・クラブの値チェック）
+  6. 自由入力テキスト残留チェック（理由カラムにホワイトリスト外テキストがないこと）
 """
 
 import csv
@@ -245,6 +247,79 @@ def check_anonymization_values(rows):
     return all_pass
 
 
+def check_freetext_residual(rows):
+    """理由カラムの自由入力テキスト残留チェック"""
+    print("\n=== 6. 自由入力テキスト残留チェック ===")
+
+    # ホワイトリスト（sanitize_freetext.py と同一）
+    PAST_TENSE_SELECTIONS = {
+        "お弁当を持ってこなかったから",
+        "友だち・先輩・後輩と一緒に食べたかったから",
+        "好きなメニュー／限定メニューがあったから",
+        "前後に休日があったから",
+        "前後に行事・イベントがあったから",
+        "前後に、テスト等があったから",
+        "部活・委員会などで昼休みが短かった／早く食べたかったから",
+        "その曜日は授業コマの並びがゆるく、移動の余裕があったから",
+        "自分の学年の教室が食堂に近く、移動がラクだったから",
+        "自分の学年の教室が食堂から遠いが、時間に余裕があったから",
+        "混雑が少なそうだったから",
+        "なんとなく",
+    }
+    PRESENT_TENSE_SELECTIONS = {
+        "お弁当を持ってこないから",
+        "友だち・先輩・後輩と一緒に食べたいから",
+        "好きなメニュー／限定メニューがあるから",
+        "前後に休日があるから",
+        "前後に行事・イベントがあるから",
+        "前後に、テスト等があるから",
+        "部活・委員会などで昼休みが短かい／早く食べたいから",
+        "その曜日は授業コマの並びがゆるく、移動の余裕があるから",
+        "自分の学年の教室が食堂に近く、移動がラクだから",
+        "自分の学年の教室が食堂から遠いが、時間に余裕があるから",
+        "混雑が少なそうだから",
+        "美味しいから",
+        "普段、食堂を利用しない",
+    }
+    NON_USE_SELECTIONS = {
+        "弁当を持参",
+        "セブン自販機・パンの自販機で購入",
+        "価格が高い",
+        "混雑が嫌だ",
+        "利用機会がない",
+        "味が好みでない",
+        "普段、食堂を利用しない",
+    }
+
+    column_whitelist = {
+        "先週利用曜日理由": PAST_TENSE_SELECTIONS,
+        "普段利用曜日理由": PRESENT_TENSE_SELECTIONS,
+        "よく利用する曜日理由": PRESENT_TENSE_SELECTIONS,
+        "利用しない理由": NON_USE_SELECTIONS,
+    }
+
+    issues = []
+    for i, row in enumerate(rows):
+        for col, whitelist in column_whitelist.items():
+            val = row.get(col, "")
+            if not val:
+                continue
+            parts = val.split(", ")
+            for part in parts:
+                p = part.strip().rstrip(", ")
+                if p and p not in whitelist:
+                    issues.append(f"行{i+1}, {col}: {p[:50]}")
+
+    if issues:
+        print(f"  {FAIL} {len(issues)}件の非選択肢テキストを検出")
+        for issue in issues[:10]:
+            print(f"    {issue}")
+    else:
+        print(f"  {PASS} 理由カラムに非選択肢テキストは残っていません")
+
+    return len(issues) == 0
+
+
 def main():
     print("=" * 60)
     print("ひばり食堂 匿名化データ検証レポート")
@@ -259,6 +334,7 @@ def main():
     results.append(("削除カラム", check_deleted_columns(rows)))
     results.append(("分析再現性", check_reproducibility(rows)))
     results.append(("匿名化処理", check_anonymization_values(rows)))
+    results.append(("自由入力テキスト残留", check_freetext_residual(rows)))
 
     print("\n" + "=" * 60)
     print("検証結果サマリー")

@@ -18,6 +18,7 @@ This study analyzes cafeteria congestion at our school using data-driven methods
   - 学年の2分類化（中学生/高校生）
   - 所属クラブの3分類化（運動部/文化部/なし）
   - 教員回答（5名）・性別「答えたくない」回答（9名）をk-匿名性確保のため除外
+  - 曜日理由カラムの自由入力テキスト除去（選択肢回答のみ保持）
   - 行のランダムシャッフル（seed=42）
 - k-匿名性（k=8 ≧ 5）を確認済み
 - 匿名化スクリプトも公開し、処理の透明性を確保
@@ -38,6 +39,7 @@ hibari-cafeteria-public/
 │   └── requirements.txt             # 必要ライブラリ
 ├── anonymization/
 │   ├── anonymize.py                 # 匿名化スクリプト
+│   ├── sanitize_freetext.py         # 自由入力テキスト除去スクリプト
 │   └── verify_anonymity.py          # 匿名化検証スクリプト
 ├── results/                         # グラフ画像出力先
 └── docs/
